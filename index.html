@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'arbitre anti-politique</title>
+<meta name="claude:search" content="Application qui écoute une conversation au micro et siffle comme un arbitre de foot dès qu'on parle de politique. Elle affiche un carton jaune puis rouge, une jauge de tension et les mots qui ont déclenché le coup de sifflet. Terrain de foot vert, cartons jaune et rouge. Détecteur de sujets qui fâchent, police des repas de famille.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0c130f);--ink:light-dark(#0f1a13,#eef3ee);--mute:light-dark(#56645a,#9aab9f);--card:light-dark(#ffffff,#16201a);--line:light-dark(#dfe5dd,#26332a);--pitch:#127a3f;--pitch2:#0f6c37;--yel:#ffd21f;--red:#e3241b;--chalk:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.01em}
+h2{font-size:28px;margin-bottom:12px}
+button,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:repeating-linear-gradient(90deg,var(--pitch) 0 70px,var(--pitch2) 70px 140px);color:var(--chalk);position:relative;overflow:hidden;padding:28px 0 32px;border-bottom:4px solid var(--chalk)}
+.hero::before{content:"";position:absolute;left:50%;top:50%;width:min(78vw,460px);aspect-ratio:1;border:3px solid #ffffff55;border-radius:50%;transform:translate(-50%,-50%)}
+.hero::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:3px solid #ffffff55}
+.hero .wrap{position:relative;z-index:1;display:grid;justify-items:center;text-align:center;gap:14px}
+.hero h1{font-size:clamp(34px,7vw,52px);text-shadow:0 2px 0 #0004}
+.sub{margin:0;max-width:34em;color:#e8f5ec}
+.ref{display:grid;justify-items:center;gap:10px;margin-top:6px}
+#mic{width:150px;height:150px;border-radius:50%;background:var(--chalk);color:var(--pitch2);display:grid;place-items:center;box-shadow:0 8px 0 #0003,0 0 0 8px #ffffff33;font-size:15px;padding:0}
+#mic svg{width:64px;height:64px}
+#mic[disabled]{opacity:.55;cursor:default}
+#mic.on{background:var(--yel);color:#1a1a1a;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 8px 0 #0003,0 0 0 8px #ffd21f55}50%{box-shadow:0 8px 0 #0003,0 0 0 22px #ffd21f00}}
+#status{font-weight:700;font-size:18px;min-height:1.5em}
+#hint{font-size:14px;color:#e8f5ec;max-width:30em;margin:0}
+.board{width:min(100%,520px);background:#0b2a17cc;border:2px solid #ffffff44;border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.gtop{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.gauge{height:16px;border-radius:9px;background:#ffffff22;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#7be39c,var(--yel) 60%,var(--red));transition:width .25s}
+.tally{display:flex;gap:18px;justify-content:center;font-weight:700}
+.tally span{display:inline-flex;align-items:center;gap:8px}
+.mini{display:inline-block;width:16px;height:22px;border-radius:3px;box-shadow:0 1px 0 #0005}
+.mini.y{background:var(--yel)}.mini.r{background:var(--red)}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Pas de politique à table</h1>
+    <p class="sub">Pose le téléphone ou l'ordi au milieu de la table. Dès que ça glisse vers la politique, l'arbitre siffle.</p>
+    <div class="ref">
+      <button id="mic" disabled aria-label="Démarrer l'écoute">
+        <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M10 26a14 14 0 0 1 14-14h26a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H38a14 14 0 1 1-28-2zm14-6a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><rect x="40" y="6" width="6" height="8" rx="2"/></svg>
+      </button>
+      <div id="status">Vérification du micro…</div>
+      <p id="hint"></p>
+    </div>
+    <div class="board" aria-live="polite">
+      <div class="gtop"><span>Tension politique</span><span id="lvl">Calme</span></div>
+      <div class="gauge"><div id="bar"></div></div>
+      <div class="tally"><span><i class="mini y"></i><b id="ny">0</b> jaune</span><span><i class="mini r"></i><b id="nr">0</b> rouge</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main section{padding:26px 0;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+#lines{display:grid;gap:6px;min-height:120px;font-size:16px}
+#lines p{margin:0}
+#lines .part{color:var(--mute);font-style:italic}
+#lines .empty{color:var(--mute)}
+mark{background:var(--yel);color:#1a1a1a;border-radius:4px;padding:0 3px}
+#fouls{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#fouls li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+#fouls .t{font-size:13px;color:var(--mute)}
+#fouls .empty{display:block;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.pri{background:var(--pitch);color:#fff}
+.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+textarea,select{width:100%;border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;display:block;margin:12px 0 6px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+<main class="wrap">
+  <section class="grid">
+    <div class="panel">
+      <h2>Ce que l'arbitre entend</h2>
+      <div id="lines"><p class="empty">Rien pour l'instant.</p></div>
+    </div>
+    <div class="panel">
+      <h2>Fautes sifflées</h2>
+      <ul id="fouls"><li class="empty">Aucune faute. Beau match.</li></ul>
+      <div class="row"><button class="sec" id="reset">Remettre à zéro</button></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2>Tester sans micro</h2>
+      <label for="test">Écris une phrase</label>
+      <textarea id="test">Tu as vu les sondages pour la présidentielle ? Le gouvernement va encore utiliser le 49.3.</textarea>
+      <div class="row">
+        <button class="pri" id="try">Analyser</button>
+        <button class="sec" id="blow">Juste siffler</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Réglages</h2>
+      <label for="sens">Sévérité de l'arbitre</label>
+      <select id="sens">
+        <option value="3">Intraitable : un seul mot suffit</option>
+        <option value="6" selected>Normal : il faut insister un peu</option>
+        <option value="10">Coulant : seulement les vrais débats</option>
+      </select>
+      <label for="custom">Mots en plus à siffler (un par ligne)</label>
+      <textarea id="custom" placeholder="ex. tonton Gérard&#10;taxe foncière"></textarea>
+      <label for="excl">Mots à ignorer (un par ligne)</label>
+      <textarea id="excl" placeholder="ex. grève (si on parle des transports)"></textarea>
+      <p class="note">Deuxième faute en moins de 10 minutes : carton rouge et triple coup de sifflet. Rien n'est conservé à part tes réglages.</p>
+    </div>
+  </section>
+</main>
+
+<style>
+#flash{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:#000a;padding:20px;cursor:pointer}
+#flash.show{display:grid}
+#flash .c{width:min(70vw,260px);aspect-ratio:3/4;border-radius:16px;box-shadow:0 20px 50px #0008;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#flash .c.y{background:var(--yel)}#flash .c.r{background:var(--red)}
+#flash .msg{color:#fff;text-align:center;margin-top:18px}
+#flash .msg b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(30px,7vw,46px);line-height:1.05}
+#flash .msg span{display:block;margin-top:8px;font-size:16px}
+#flash .in{display:grid;justify-items:center}
+@keyframes pop{from{transform:translateY(60px) rotate(-14deg) scale(.6);opacity:0}to{transform:rotate(-6deg)}}
+</style>
+<div id="flash" role="alertdialog" aria-label="Carton"><div class="in"><div class="c y" id="fc"></div><div class="msg"><b id="ft">Carton jaune</b><span id="fw"></span></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ');
+
+/* [poids, motif sur texte sans accents] */
+const BASE=[
+ [5,'presidentielles?'],[5,'legislatives'],[5,'municipales'],[5,'elections? europeennes'],[4,'elections?'],[4,'electoral(e|es|aux)?'],
+ [4,'scrutin'],[5,'votations?'],[4,'referendums?'],[3,'voter|vote|votes|votez'],[4,'sondages?'],[2,'candidat(e|s|es)?'],
+ [5,'assemblee nationale'],[4,'senat|senateurs?|senatrices?'],[4,'deputes?|deputees?'],[5,'conseil federal'],[4,'conseil national|conseil des etats'],
+ [5,'premier ministre'],[3,'ministres?'],[4,'gouvernement'],[5,'president de la republique'],[4,'elysee|matignon'],
+ [5,'49[ .-]?3'],[5,'motion de censure'],[3,'projet de loi'],[2,'loi'],
+ [5,'extreme droite|extreme gauche'],[3,'la droite|la gauche|de droite|de gauche'],[5,'parti politique|partis politiques'],
+ [4,'politique|politiques|politicien|politiciens|politicienne|politiciennes|politicard'],
+ [5,'rassemblement national|france insoumise|insoumis|lfi|nupes|nouveau front populaire|les republicains|parti socialiste|reconquete|udc|plr'],
+ [5,'macron|macroniste|macronie|le pen|bardella|melenchon|zemmour|retailleau|attal|glucksmann|wauquiez|ruffin|trump|poutine'],
+ [4,'fachos?|gauchistes?|wokes?|wokisme|islamo ?gauchistes?|reacs?'],
+ [3,'immigration|immigres|migrants'],[3,'reforme des retraites|age de depart'],[2,'impots?|taxes?'],
+ [2,'greve|greves|manif|manifs|manifestation|syndicats?'],[2,'democratie|dictature|militants?'],[2,'otan|ukraine|gaza|israel']
+];
+let RULES=[];
+const rx=p=>new RegExp('(?:^|[^a-z0-9])('+p+')(?=$|[^a-z0-9])','g');
+const lines=id=>($(id).value||'').split('\n').map(s=>norm(s).trim()).filter(Boolean).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+function build(){
+  RULES=BASE.map(([w,p],k)=>({w,k:'b'+k,r:rx(p)}));
+  lines('custom').forEach((p,i)=>RULES.push({w:5,k:'c'+i,r:rx(p)}));
+  EXCL=lines('excl').map(rx);
+}
+let EXCL=[];
+
+function find(text){
+  let n=norm(text);
+  for(const r of EXCL)n=n.replace(r,m=>' '.repeat(m.length));
+  const hits=[];
+  for(const R of RULES){R.r.lastIndex=0;let m;while((m=R.r.exec(n))){const s=m.index+m[0].length-m[1].length;hits.push({k:R.k,w:R.w,s,e:s+m[1].length});if(R.r.lastIndex===m.index)R.r.lastIndex++}}
+  return hits;
+}
+function hl(text,hits){
+  const hs=[...hits].sort((a,b)=>a.s-b.s);let out='',i=0;
+  for(const h of hs){if(h.s<i)continue;out+=esc(text.slice(i,h.s))+'<mark>'+esc(text.slice(h.s,h.e))+'</mark>';i=h.e}
+  return out+esc(text.slice(i));
+}
+
+/* score */
+let score=0,last=performance.now(),counted={},cool=0,lastYellow=-1e9,ny=0,nr=0,pending=[];
+const thr=()=>+$('sens').value;
+function add(text,final){
+  const hits=find(text),cnt={};
+  for(const h of hits)cnt[h.k]=(cnt[h.k]||0)+1;
+  for(const k in cnt){const extra=cnt[k]-(counted[k]||0);if(extra>0){const h=hits.find(x=>x.k===k);score+=h.w*extra;counted[k]=cnt[k];pending.push(text.slice(h.s,h.e))}}
+  if(final)counted={};
+  check();
+  return hits;
+}
+function check(){
+  draw();
+  const now=performance.now();
+  if(score>=thr()&&now>cool){
+    const red=now-lastYellow<600000;
+    const words=[...new Set(pending.map(w=>w.toLowerCase()))].slice(-5);
+    foul(red,words);score=0;pending=[];cool=now+8000;
+    if(red){nr++;lastYellow=-1e9}else{ny++;lastYellow=now}
+    $('ny').textContent=ny;$('nr').textContent=nr;
+  }
+}
+function draw(){
+  const p=Math.min(100,score/thr()*100);
+  $('bar').style.width=p+'%';
+  $('lvl').textContent=p<25?'Calme':p<60?'Ça chauffe':p<100?'Attention…':'Faute !';
+}
+setInterval(()=>{const now=performance.now();score*=Math.pow(.5,(now-last)/30000);last=now;if(score<.05)score=0;draw()},300);
+
+/* sifflet */
+let ac=null;
+function audio(){
+  try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;ac=new C()}if(ac.state==='suspended')ac.resume()}catch(e){}
+  return ac;
+}
+function blast(t0,d){
+  const a=ac,o=a.createOscillator(),lfo=a.createOscillator(),lg=a.createGain(),am=a.createGain(),amg=a.createGain(),env=a.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(2500,t0);o.frequency.exponentialRampToValueAtTime(2950,t0+.05);
+  lfo.frequency.value=34;lg.gain.value=170;lfo.connect(lg).connect(o.frequency);
+  am.gain.value=.7;amg.gain.value=.3;lfo.connect(amg).connect(am.gain);
+  env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(.45,t0+.02);env.gain.setValueAtTime(.45,t0+d-.06);env.gain.linearRampToValueAtTime(0,t0+d);
+  const nb=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=nb.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+  const ns=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain();ns.buffer=nb;bp.type='bandpass';bp.frequency.value=3000;bp.Q.value=1.5;ng.gain.value=.12;
+  o.connect(am).connect(env);ns.connect(bp).connect(ng).connect(env);env.connect(a.destination);
+  o.start(t0);lfo.start(t0);ns.start(t0);o.stop(t0+d+.05);lfo.stop(t0+d+.05);
+}
+function whistle(red){
+  const a=audio();if(!a)return;const t=a.currentTime+.03;
+  if(red){blast(t,.16);blast(t+.26,.16);blast(t+.52,1.1)}else{blast(t,.2);blast(t+.32,.85)}
+  try{navigator.vibrate&&navigator.vibrate(red?[200,100,200,100,600]:[200,120,500])}catch(e){}
+}
+
+/* carton */
+let ft;
+function foul(red,words){
+  whistle(red);
+  $('fc').className='c '+(red?'r':'y');
+  $('ft').textContent=red?'Carton rouge !':'Carton jaune';
+  $('fw').textContent=(red?'Récidive. On change de sujet, maintenant.':'On ne parle pas de politique à table.')+(words.length?' Mots relevés : '+words.join(', '):'');
+  $('flash').classList.add('show');clearTimeout(ft);ft=setTimeout(()=>$('flash').classList.remove('show'),4000);
+  const ul=$('fouls');ul.querySelector('.empty')?.remove();
+  const li=document.createElement('li');
+  const t=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  li.innerHTML='<i class="mini '+(red?'r':'y')+'"></i><div><div class="t"></div><div class="w"></div></div>';
+  li.querySelector('.t').textContent=t+(red?' · rouge':' · jaune');
+  li.querySelector('.w').textContent=words.join(', ')||'—';
+  ul.prepend(li);
+}
+$('flash').addEventListener('click',()=>$('flash').classList.remove('show'));
+
+/* transcription */
+const done=[];let partial='';
+function show(){
+  const el=$('lines');
+  if(!done.length&&!partial){el.innerHTML='<p class="empty">Rien pour l\'instant.</p>';return}
+  el.innerHTML=done.slice(-6).map(x=>'<p>'+hl(x,find(x))+'</p>').join('')+(partial?'<p class="part">'+hl(partial,find(partial))+'</p>':'');
+}
+function onPartial(t){partial=t;add(t,false);show()}
+function onFinal(t){partial='';if(t.trim()){done.push(t);add(t,true)}else counted={};show()}
+
+$('try').addEventListener('click',()=>{audio();const t=$('test').value.trim();if(t)onFinal(t)});
+$('blow').addEventListener('click',()=>{audio();whistle(false)});
+$('reset').addEventListener('click',()=>{score=0;ny=nr=0;lastYellow=-1e9;pending=[];done.length=0;partial='';$('ny').textContent=$('nr').textContent='0';$('fouls').innerHTML='<li class="empty">Aucune faute. Beau match.</li>';show();draw()});
+
+/* réglages */
+const KEY='arbitre-reglages';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of['sens','custom','excl'])if(s[k]!=null)$(k).value=s[k]}catch(e){}
+function save(){build();show();draw();try{localStorage.setItem(KEY,JSON.stringify({sens:$('sens').value,custom:$('custom').value,excl:$('excl').value}))}catch(e){}}
+for(const k of['sens','custom','excl'])$(k).addEventListener('input',save);
+build();
+
+/* micro : reconnaissance vocale du navigateur */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const mic=$('mic'),st=$('status'),hint=$('hint');
+let rec=null,on=false,want=false,lock=null;
+function setOn(v){on=v;mic.classList.toggle('on',v);mic.setAttribute('aria-label',v?'Arrêter l\'écoute':'Démarrer l\'écoute');st.textContent=v?'L\'arbitre écoute…':'Touche le sifflet pour lancer le match'}
+async function wake(v){try{if(v&&'wakeLock' in navigator)lock=await navigator.wakeLock.request('screen');else if(!v&&lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want)wake(true)});
+if(!SR){st.textContent='Micro indisponible';hint.textContent='Ce navigateur ne propose pas la reconnaissance vocale. Sur iPhone, ouvre la page dans Safari ; sur Android, dans Chrome.'}
+else{
+  mic.disabled=false;setOn(false);
+  const make=()=>{
+    const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;
+    r.onstart=()=>setOn(true);
+    r.onresult=e=>{let p='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)onFinal(x[0].transcript);else p+=x[0].transcript}if(p)onPartial(p)};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;hint.textContent='Accès au micro refusé. Autorise le micro pour ce site dans les réglages du navigateur.'}};
+    r.onend=()=>{if(partial)onFinal(partial);if(want){setTimeout(()=>{try{r.start()}catch(e){setOn(false);hint.textContent='L\'écoute s\'est coupée. Touche le sifflet pour reprendre.'}},250)}else{setOn(false);wake(false)}};
+    return r;
+  };
+  mic.addEventListener('click',()=>{
+    audio();
+    if(want){want=false;try{rec.stop()}catch(e){}return}
+    want=true;hint.textContent='Laisse la page ouverte et l\'écran allumé pendant le repas.';
+    rec=rec||make();
+    try{rec.start()}catch(e){}
+    wake(true);
+  });
+}
+draw();
+}
+</script>
+</body>
+</html>
