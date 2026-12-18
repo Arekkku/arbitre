@@ -149,7 +149,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 /* [poids, motif sur texte sans accents] */
 const BASE=[
  [5,'presidentielles?'],[5,'legislatives'],[5,'municipales'],[5,'elections? europeennes'],[4,'elections?'],[4,'electoral(e|es|aux)?'],
- [4,'scrutin'],[5,'votations?'],[4,'referendums?'],[3,'voter|vote|votes|votez|electeurs?'],[4,'sondages?'],[2,'candidat(e|s|es)?'],
+ [4,'scrutin'],[5,'votations?'],[4,'referendums?'],[2,'voter|vote|votes|votez'],[3,'electeurs?'],[4,'sondages?'],[2,'candidat(e|s|es)?'],
  [5,'assemblee nationale'],[4,'senat|senateurs?|senatrices?'],[4,'deputes?|deputees?'],[5,'deputes? europeen(ne)?s?'],[3,'europeennes'],
  [5,'conseil federal'],[4,'conseil national|conseil des etats'],
  [5,'premier ministre'],[3,'ministres?'],[4,'gouvernement'],[5,'president de la republique'],[4,'elysee|matignon'],
@@ -158,14 +158,37 @@ const BASE=[
  [4,'politique|politiques|politicien|politiciens|politicienne|politiciennes|politicard'],
  [5,'rassemblement national|front national|france insoumise|insoumis|insoumise|lfi|nupes|nouveau front populaire|front populaire|les republicains|parti socialiste|reconquete|udc|plr|eelv|modem|horizons'],
  [4,'ecolos?|ecologistes?|les verts|socialistes?|communistes?|lepenistes?|melenchonistes?|macronistes?|frontistes?'],
- [5,'macron|macronie|le ?penn?|bardella|melenchon|zemmour|retailleau|attal|glucksmann|wauquiez|ruffin|tondelier|aubry|sarkozy|mitterrand|chirac|darmanin|ciotti|bayrou|hidalgo|pecresse|roussel|faure|marechal|knafo|trump|poutine'],
- [2,'marine|jordan'],
+ /* candidats présidentielle 2027 (déclarés et pressentis, liste au 18/12/2026) + figures politiques */
+ [5,'macron|macronie|le ?penn?|marine le ?pen|bardella|jordan bardella|melenchon|zemmour|retailleau|attal|glucksmann|wauquiez|tondelier|darmanin|ciotti|bayrou|sarkozy|mitterrand|chirac|knafo|trump'],
+ [5,'arthaud|asselineau|batho|cazeneuve|villepin|dupont ?-?aignan|lisnard|philippot|kazib|polony|platret|mikolajczak|collovati|tinland|mlekuz|rohou|becht|pigasse|barrot'],
+ [5,'edouard philippe|xavier bertrand|fabien roussel|olivier faure|francois hollande|jean lassalle|juan branco|thierry breton|benoit mathieu|clara egger|selma labib|mira markovic|sylvain durif|joel cheve|emmanuel dubuisson|augustin billetdoux|billetdoux|jean.?francois legendre|natacha polony|olivier becht|manon aubry|marion marechal|francois ruffin|anne hidalgo|valerie pecresse|jerome guedj|emmanuel maurel|jean.?noel barrot|gilles platret|revillon'],
+ [3,'teddy riner|francis lalanne|roussel|lassalle|egger|labib|markovic|durif|aubry|ruffin|hidalgo|pecresse|guedj|marechal'],
+ [5,'vladimir poutine|kremlin'],[2,'poutine|riner|lalanne'],[1,'hollande'],
+ [2,'marine|jordan|primaires?'],
+ /* partis et mouvements */
+ [5,'place publique|generation ecologie|lutte ouvriere|upr|union populaire republicaine|debout la france|revolution permanente|npa|nouveau parti anticapitaliste|france humaniste|parti animaliste|parti communiste|pcf|mouvement ecologiste independant'],
+ [4,'les patriotes|nous sommes la france|nous france|solution democratique|lr|rn'],
+ [3,'ps'],
+ [3,'nouvelle energie|la convention|resistons'],
+ /* thèmes de débat : comptent peu seuls, s'additionnent vite dans une vraie discussion */
+ [4,'dissolution|cohabitation|remaniement|conseil constitutionnel|constitution|cinquieme republique|sixieme republique|proportionnelle|majorite absolue|hemicycle|quinquennat|mandat|investiture|meeting|programme presidentiel|primaire de la (gauche|droite)'],
+ [4,'fascis(me|te|tes)|nazis?|communisme|capitalisme|socialisme|liberalisme|neoliberal(e|isme)?|populis(me|te|tes)|souverainis(me|te|tes)|nationalis(me|te|tes)|anticapitalis(me|te|tes)|extremis(me|te|tes)|propagande|ideologie'],
+ [4,'gilets? jaunes?|bloquons tout|front republicain|barrage|union de la gauche|union des droites|extreme centre|bobos?|droitards?|gauchiasse|islamogauchis(me|te|tes)|reac(tionnaire)?s?'],
+ [3,'laicite|voile|burkini|abaya|identite nationale|grand remplacement|frontieres?|sans.?papiers|oqtf|droit d asile|regularisation|expulsions?|insecurite|delinquance|ensauvagement|laxisme|banlieues?'],
+ [3,'retraites|chomage|assurance chomage|rsa|smic|isf|taxe zucman|ultra.?riches|les riches|evasion fiscale|niches fiscales|dette publique|deficit|budget de l etat|austerite|services publics|fonctionnaires|privatisation'],
+ [3,'union europeenne|commission europeenne|bruxelles|frexit|brexit|schengen|souverainete|mondialisation|libre.?echange|mercosur'],
+ [3,'avortement|ivg|fin de vie|euthanasie|mariage pour tous|pma|gpa|feminis(me|te|tes)|patriarcat|racis(me|te|tes)|antisemitis(me|te|tes)|islamophobie|wokisme'],
+ [3,'russie|chine|iran|palestine|hamas|hezbollah|netanyahou|zelensky|biden|kamala|maga|vance|elon musk|geopolitique'],
+ [3,'cgt|cfdt|medef|patronat|lutte des classes|bourgeoisie|proletariat|les patrons|les elites|le peuple|les francais en ont marre|ce pays|l etat'],
+ [3,'initiative populaire|conseillers? federaux|blocher|parlement|parlementaires?'],[2,'elus?|prefets?'],[1,'maires?'],
+ [3,'partir a (60|62|63|64|65|67) ans|age legal'],[1,'police'],[1,'reformes?'],[2,'taxe carbone|agriculteurs en colere|nucleaire|crs|justice|juges?|prisons?|loi immigration|subventions?|aides sociales|assistes|profiteurs'],
  [4,'fachos?|gauchistes?|wokes?|wokisme|islamo ?gauchistes?|reacs?'],
  [3,'immigration|immigres|migrants'],[3,'reforme des retraites|age de depart'],[2,'impots?|taxes?'],
  [2,'greve|greves|manif|manifs|manifestation|syndicats?'],[2,'democratie|dictature|militants?'],[2,'otan|ukraine|gaza|israel']
 ];
 /* noms longs souvent mal transcrits : tolérance d'une ou deux lettres */
-const FUZZ=['bardella','melenchon','tondelier','retailleau','glucksmann','darmanin','wauquiez','zemmour','mitterrand','sarkozy','macroniste','ecologiste','insoumise','presidentielle','legislatives','gouvernement','republicains'];
+const FUZZ=['bardella','melenchon','tondelier','retailleau','glucksmann','darmanin','wauquiez','zemmour','mitterrand','sarkozy','asselineau','cazeneuve','mikolajczak','philippot','macroniste','ecologiste','insoumise','presidentielle','legislatives','gouvernement','republicains'];
+const FTIGHT={philippot:1,bardella:1,darmanin:1,zemmour:1,sarkozy:1};
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 let RULES=[];
 const rx=p=>new RegExp('(?:^|[^a-z0-9])('+p+')(?=$|[^a-z0-9])','g');
@@ -184,8 +207,10 @@ function find(text){
   for(const R of RULES){R.r.lastIndex=0;let m;while((m=R.r.exec(n))){const s=m.index+m[0].length-m[1].length;hits.push({k:R.k,w:R.w,s,e:s+m[1].length});if(R.r.lastIndex===m.index)R.r.lastIndex++}}
   const tok=/[a-z]{7,}/g;let m;
   while((m=tok.exec(n))){const s=m.index,e=s+m[0].length;if(hits.some(h=>h.s<e&&s<h.e))continue;
-    for(const f of FUZZ){const d=lev(m[0],f);if(d>0&&d<=(f.length>=9?2:1)){hits.push({k:'f'+f,w:5,s,e});break}}}
-  return hits;
+    for(const f of FUZZ){const d=lev(m[0],f);if(d>0&&d<=(FTIGHT[f]||(f.length>=9?2:1))){hits.push({k:'f'+f,w:5,s,e});break}}}
+  /* un même passage ne compte qu'une fois, avec son poids le plus fort */
+  const keep=[];for(const x of hits.sort((a,b)=>b.w-a.w||(b.e-b.s)-(a.e-a.s)))if(!keep.some(y=>y.s<x.e&&x.s<y.e))keep.push(x);
+  return keep;
 }
 function hl(text,hits){
   const hs=[...hits].sort((a,b)=>a.s-b.s);let out='',i=0;
