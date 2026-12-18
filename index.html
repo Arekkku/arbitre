@@ -149,18 +149,24 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 /* [poids, motif sur texte sans accents] */
 const BASE=[
  [5,'presidentielles?'],[5,'legislatives'],[5,'municipales'],[5,'elections? europeennes'],[4,'elections?'],[4,'electoral(e|es|aux)?'],
- [4,'scrutin'],[5,'votations?'],[4,'referendums?'],[3,'voter|vote|votes|votez'],[4,'sondages?'],[2,'candidat(e|s|es)?'],
- [5,'assemblee nationale'],[4,'senat|senateurs?|senatrices?'],[4,'deputes?|deputees?'],[5,'conseil federal'],[4,'conseil national|conseil des etats'],
+ [4,'scrutin'],[5,'votations?'],[4,'referendums?'],[3,'voter|vote|votes|votez|electeurs?'],[4,'sondages?'],[2,'candidat(e|s|es)?'],
+ [5,'assemblee nationale'],[4,'senat|senateurs?|senatrices?'],[4,'deputes?|deputees?'],[5,'deputes? europeen(ne)?s?'],[3,'europeennes'],
+ [5,'conseil federal'],[4,'conseil national|conseil des etats'],
  [5,'premier ministre'],[3,'ministres?'],[4,'gouvernement'],[5,'president de la republique'],[4,'elysee|matignon'],
  [5,'49[ .-]?3'],[5,'motion de censure'],[3,'projet de loi'],[2,'loi'],
  [5,'extreme droite|extreme gauche'],[3,'la droite|la gauche|de droite|de gauche'],[5,'parti politique|partis politiques'],
  [4,'politique|politiques|politicien|politiciens|politicienne|politiciennes|politicard'],
- [5,'rassemblement national|france insoumise|insoumis|lfi|nupes|nouveau front populaire|les republicains|parti socialiste|reconquete|udc|plr'],
- [5,'macron|macroniste|macronie|le pen|bardella|melenchon|zemmour|retailleau|attal|glucksmann|wauquiez|ruffin|trump|poutine'],
+ [5,'rassemblement national|front national|france insoumise|insoumis|insoumise|lfi|nupes|nouveau front populaire|front populaire|les republicains|parti socialiste|reconquete|udc|plr|eelv|modem|horizons'],
+ [4,'ecolos?|ecologistes?|les verts|socialistes?|communistes?|lepenistes?|melenchonistes?|macronistes?|frontistes?'],
+ [5,'macron|macronie|le ?penn?|bardella|melenchon|zemmour|retailleau|attal|glucksmann|wauquiez|ruffin|tondelier|aubry|sarkozy|mitterrand|chirac|darmanin|ciotti|bayrou|hidalgo|pecresse|roussel|faure|marechal|knafo|trump|poutine'],
+ [2,'marine|jordan'],
  [4,'fachos?|gauchistes?|wokes?|wokisme|islamo ?gauchistes?|reacs?'],
  [3,'immigration|immigres|migrants'],[3,'reforme des retraites|age de depart'],[2,'impots?|taxes?'],
  [2,'greve|greves|manif|manifs|manifestation|syndicats?'],[2,'democratie|dictature|militants?'],[2,'otan|ukraine|gaza|israel']
 ];
+/* noms longs souvent mal transcrits : tolérance d'une ou deux lettres */
+const FUZZ=['bardella','melenchon','tondelier','retailleau','glucksmann','darmanin','wauquiez','zemmour','mitterrand','sarkozy','macroniste','ecologiste','insoumise','presidentielle','legislatives','gouvernement','republicains'];
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 let RULES=[];
 const rx=p=>new RegExp('(?:^|[^a-z0-9])('+p+')(?=$|[^a-z0-9])','g');
 const lines=id=>($(id).value||'').split('\n').map(s=>norm(s).trim()).filter(Boolean).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
@@ -176,6 +182,9 @@ function find(text){
   for(const r of EXCL)n=n.replace(r,m=>' '.repeat(m.length));
   const hits=[];
   for(const R of RULES){R.r.lastIndex=0;let m;while((m=R.r.exec(n))){const s=m.index+m[0].length-m[1].length;hits.push({k:R.k,w:R.w,s,e:s+m[1].length});if(R.r.lastIndex===m.index)R.r.lastIndex++}}
+  const tok=/[a-z]{7,}/g;let m;
+  while((m=tok.exec(n))){const s=m.index,e=s+m[0].length;if(hits.some(h=>h.s<e&&s<h.e))continue;
+    for(const f of FUZZ){const d=lev(m[0],f);if(d>0&&d<=(f.length>=9?2:1)){hits.push({k:'f'+f,w:5,s,e});break}}}
   return hits;
 }
 function hl(text,hits){
@@ -187,13 +196,12 @@ function hl(text,hits){
 /* score */
 let score=0,last=performance.now(),counted={},cool=0,lastYellow=-1e9,ny=0,nr=0,pending=[];
 const thr=()=>+$('sens').value;
-function add(text,final){
-  const hits=find(text),cnt={};
-  for(const h of hits)cnt[h.k]=(cnt[h.k]||0)+1;
-  for(const k in cnt){const extra=cnt[k]-(counted[k]||0);if(extra>0){const h=hits.find(x=>x.k===k);score+=h.w*extra;counted[k]=cnt[k];pending.push(text.slice(h.s,h.e))}}
+function add(text,final,alts=[]){
+  const cnt={},first={};
+  for(const t of [text,...alts]){const c={};for(const h of find(t)){c[h.k]=(c[h.k]||0)+1;if(!first[h.k])first[h.k]={h,t}}for(const k in c)cnt[k]=Math.max(cnt[k]||0,c[k])}
+  for(const k in cnt){const extra=cnt[k]-(counted[k]||0);if(extra>0){const {h,t}=first[k];score+=h.w*extra;counted[k]=cnt[k];pending.push(t.slice(h.s,h.e))}}
   if(final)counted={};
   check();
-  return hits;
 }
 function check(){
   draw();
@@ -262,7 +270,7 @@ function show(){
   el.innerHTML=done.slice(-6).map(x=>'<p>'+hl(x,find(x))+'</p>').join('')+(partial?'<p class="part">'+hl(partial,find(partial))+'</p>':'');
 }
 function onPartial(t){partial=t;add(t,false);show()}
-function onFinal(t){partial='';if(t.trim()){done.push(t);add(t,true)}else counted={};show()}
+function onFinal(t,alts=[]){partial='';if(t.trim()){done.push(t);add(t,true,alts)}else counted={};show()}
 
 $('try').addEventListener('click',()=>{audio();const t=$('test').value.trim();if(t)onFinal(t)});
 $('blow').addEventListener('click',()=>{audio();whistle(false)});
@@ -286,9 +294,9 @@ if(!SR){st.textContent='Micro indisponible';hint.textContent='Ce navigateur ne p
 else{
   mic.disabled=false;setOn(false);
   const make=()=>{
-    const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;
+    const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=5;
     r.onstart=()=>setOn(true);
-    r.onresult=e=>{let p='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)onFinal(x[0].transcript);else p+=x[0].transcript}if(p)onPartial(p)};
+    r.onresult=e=>{let p='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)onFinal(x[0].transcript,[...x].slice(1).map(a=>a.transcript));else p+=x[0].transcript}if(p)onPartial(p)};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;hint.textContent='Accès au micro refusé. Autorise le micro pour ce site dans les réglages du navigateur.'}};
     r.onend=()=>{if(partial)onFinal(partial);if(want){setTimeout(()=>{try{r.start()}catch(e){setOn(false);hint.textContent='L\'écoute s\'est coupée. Touche le sifflet pour reprendre.'}},250)}else{setOn(false);wake(false)}};
     return r;
